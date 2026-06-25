@@ -1,0 +1,1689 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>地理围栏抽稀可视化</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel-soft: #f8fafc;
+      --line: #d8e0ea;
+      --text: #162033;
+      --muted: #687589;
+      --accent: #0f9f8f;
+      --accent-dark: #08776c;
+      --blue: #2563eb;
+      --orange: #e56b1f;
+      --danger: #c93333;
+      --ok: #16803c;
+      --shadow: 0 12px 28px rgba(20, 32, 51, 0.09);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        linear-gradient(135deg, rgba(15, 159, 143, 0.16), rgba(37, 99, 235, 0.12) 44%, rgba(229, 107, 31, 0.10)),
+        var(--bg);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+    }
+
+    .side {
+      display: grid;
+      grid-template-rows: auto auto minmax(180px, 1fr) auto;
+      gap: 12px;
+      padding: 14px;
+      min-height: calc(100vh - 28px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .subtle {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      color: #334155;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    textarea,
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    textarea {
+      min-height: 230px;
+      resize: vertical;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    input,
+    select {
+      height: 36px;
+      padding: 0 10px;
+    }
+
+    textarea:focus,
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 159, 143, 0.14);
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    .btn.primary {
+      border-color: var(--accent-dark);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn:hover {
+      filter: brightness(0.98);
+    }
+
+    .maps {
+      min-width: 0;
+      min-height: calc(100vh - 28px);
+      display: grid;
+      grid-template-rows: auto minmax(360px, 1fr) minmax(180px, 30vh);
+      gap: 14px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(120px, 1fr));
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .stat {
+      min-height: 66px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-soft);
+      padding: 10px;
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stat .value {
+      margin-top: 5px;
+      font-size: 20px;
+      font-weight: 750;
+      line-height: 1.1;
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .map-panel {
+      min-width: 0;
+      min-height: 360px;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    .map-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .map-title {
+      font-weight: 750;
+    }
+
+    .map-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      min-height: 0;
+      background: #edf2f7;
+    }
+
+    .amap-layer {
+      position: absolute;
+      inset: 0;
+      display: none;
+      z-index: 2;
+    }
+
+    .canvas-wrap.use-amap canvas {
+      display: none;
+    }
+
+    .canvas-wrap.use-amap .amap-layer {
+      display: block;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    canvas.dragging {
+      cursor: grabbing;
+    }
+
+    .point-popover {
+      position: absolute;
+      display: none;
+      max-width: 230px;
+      border: 1px solid rgba(22, 32, 51, 0.18);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 28px rgba(20, 32, 51, 0.14);
+      padding: 9px 10px;
+      pointer-events: none;
+      font-size: 12px;
+      line-height: 1.45;
+      z-index: 5;
+    }
+
+    .point-popover strong {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+
+    .output-panel {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    .output-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .tabs {
+      display: flex;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+
+    .tab {
+      min-width: 78px;
+      height: 30px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .tab:last-child {
+      border-right: 0;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .output-text {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border: 0;
+      border-radius: 0;
+      background: #101923;
+      color: #b8f1d4;
+      font-size: 12px;
+    }
+
+    .status {
+      display: grid;
+      gap: 7px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-soft);
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .badge {
+      min-width: 58px;
+      border-radius: 999px;
+      padding: 3px 8px;
+      text-align: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge.ok {
+      background: var(--ok);
+    }
+
+    .badge.warn {
+      background: var(--orange);
+    }
+
+    .badge.bad {
+      background: var(--danger);
+    }
+
+    .message {
+      min-height: 22px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1120px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .side,
+      .maps {
+        min-height: auto;
+      }
+
+      .map-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .map-panel {
+        min-height: 420px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        padding: 8px;
+      }
+
+      .stats,
+      .control-row,
+      .actions {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel side">
+      <div class="brand">
+        <div>
+          <h1>围栏抽稀可视化</h1>
+          <div class="subtle">输入 WKT 或 lon,lat;lon,lat 坐标串，查看外扩抽稀前后的点位和轮廓。</div>
+        </div>
+      </div>
+
+      <section class="form-grid">
+        <div class="field">
+          <label for="sourceInput">原始 WKT / 坐标串</label>
+          <textarea id="sourceInput" spellcheck="false" placeholder="POLYGON((117.63746299 36.73888412,117.63257064 36.73616718,...,117.63746299 36.73888412))"></textarea>
+        </div>
+        <div class="control-row">
+          <div class="field">
+            <label for="targetPoints">目标点数</label>
+            <input id="targetPoints" type="number" min="4" max="5000" step="1" value="99">
+          </div>
+          <div class="field">
+            <label for="bufferMeters">外扩距离</label>
+            <input id="bufferMeters" type="number" min="0" max="10000" step="1" value="20">
+          </div>
+        </div>
+        <div class="control-row">
+          <div class="field">
+            <label for="mapMode">地图背景</label>
+            <select id="mapMode">
+              <option value="local">本地示意图</option>
+              <option value="amap">高德地图</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="amapKey">高德 JS API Key</label>
+            <input id="amapKey" type="password" autocomplete="off" placeholder="选择高德地图时填写">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="runBtn" type="button">生成结果</button>
+          <button class="btn" id="sampleBtn" type="button">载入示例</button>
+        </div>
+      </section>
+
+      <section class="status">
+        <div class="check"><span>首尾闭合</span><span class="badge warn" id="closedBadge">待处理</span></div>
+        <div class="check"><span>无内相交</span><span class="badge warn" id="validBadge">待处理</span></div>
+        <div class="check"><span>包含原轮廓</span><span class="badge warn" id="coverBadge">待处理</span></div>
+        <div class="message" id="message">等待输入数据。</div>
+      </section>
+
+      <div class="subtle">点位可点击查看坐标。地图为本地示意画布，不依赖在线瓦片；适合核对轮廓、点位顺序和抽稀效果。</div>
+    </aside>
+
+    <section class="maps">
+      <div class="panel stats">
+        <div class="stat"><div class="label">原始点数</div><div class="value" id="sourceCount">0</div></div>
+        <div class="stat"><div class="label">输出点数</div><div class="value" id="outputCount">0</div></div>
+        <div class="stat"><div class="label">压缩比例</div><div class="value" id="ratio">0%</div></div>
+        <div class="stat"><div class="label">外扩距离</div><div class="value" id="bufferStat">20m</div></div>
+        <div class="stat"><div class="label">面积变化</div><div class="value" id="areaDelta">0%</div></div>
+      </div>
+
+      <div class="map-grid">
+        <section class="panel map-panel">
+          <div class="map-head">
+            <div>
+              <div class="map-title">原始轮廓</div>
+              <div class="subtle" id="sourceMeta">未加载</div>
+            </div>
+            <div class="map-tools">
+              <button class="icon-btn" id="sourceFit" type="button" title="适配视图">⌖</button>
+              <button class="icon-btn" id="sourceZoomIn" type="button" title="放大">+</button>
+              <button class="icon-btn" id="sourceZoomOut" type="button" title="缩小">−</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="sourceMap"></canvas>
+            <div class="amap-layer" id="sourceAmap"></div>
+            <div class="point-popover" id="sourceTip"></div>
+          </div>
+        </section>
+
+        <section class="panel map-panel">
+          <div class="map-head">
+            <div>
+              <div class="map-title">抽稀后轮廓</div>
+              <div class="subtle" id="outputMeta">未生成</div>
+            </div>
+            <div class="map-tools">
+              <button class="icon-btn" id="outputFit" type="button" title="适配视图">⌖</button>
+              <button class="icon-btn" id="outputZoomIn" type="button" title="放大">+</button>
+              <button class="icon-btn" id="outputZoomOut" type="button" title="缩小">−</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="outputMap"></canvas>
+            <div class="amap-layer" id="outputAmap"></div>
+            <div class="point-popover" id="outputTip"></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel output-panel">
+        <div class="output-head">
+          <div class="tabs">
+            <button class="tab active" id="coordTab" type="button">坐标串</button>
+            <button class="tab" id="wktTab" type="button">WKT</button>
+          </div>
+          <button class="btn" id="copyBtn" type="button">复制输出</button>
+        </div>
+        <textarea class="output-text" id="outputText" spellcheck="false" readonly></textarea>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const EARTH_RADIUS = 6378137;
+    const els = {
+      sourceInput: document.getElementById("sourceInput"),
+      targetPoints: document.getElementById("targetPoints"),
+      bufferMeters: document.getElementById("bufferMeters"),
+      mapMode: document.getElementById("mapMode"),
+      amapKey: document.getElementById("amapKey"),
+      runBtn: document.getElementById("runBtn"),
+      sampleBtn: document.getElementById("sampleBtn"),
+      outputText: document.getElementById("outputText"),
+      coordTab: document.getElementById("coordTab"),
+      wktTab: document.getElementById("wktTab"),
+      copyBtn: document.getElementById("copyBtn"),
+      sourceCount: document.getElementById("sourceCount"),
+      outputCount: document.getElementById("outputCount"),
+      ratio: document.getElementById("ratio"),
+      bufferStat: document.getElementById("bufferStat"),
+      areaDelta: document.getElementById("areaDelta"),
+      sourceMeta: document.getElementById("sourceMeta"),
+      outputMeta: document.getElementById("outputMeta"),
+      closedBadge: document.getElementById("closedBadge"),
+      validBadge: document.getElementById("validBadge"),
+      coverBadge: document.getElementById("coverBadge"),
+      message: document.getElementById("message"),
+    };
+
+    const sampleWkt = "POLYGON((117.63746299 36.73888412,117.63257064 36.73616718,117.63063945 36.73427558,117.62574710 36.73207439,117.62368717 36.72939160,117.62197055 36.72811897,117.61948146 36.72706988,117.61325874 36.72887567,117.61360206 36.73448194,117.61450328 36.73778360,117.61660613 36.74091317,117.61918105 36.74892566,117.62132682 36.75520095,117.62373008 36.76484499,117.62518920 36.76893603,117.62591876 36.77065489,117.62664832 36.77316436,117.62643375 36.77546749,117.62742080 36.77856115,117.62862214 36.78360695,117.62887963 36.78661543,117.63271136 36.79679492,117.63180992 36.79949950,117.63847533 36.79886065,117.64129758 36.79908707,117.64408622 36.79971431,117.64876993 36.79971526,117.64872700 36.79551253,117.64962836 36.79036416,117.65031417 36.78338233,117.65031416 36.77823606,117.65142345 36.77139784,117.65246948 36.77001043,117.65550723 36.76975218,117.65740224 36.76915114,117.65983417 36.77162409,117.66202156 36.77231078,117.66036619 36.77555752,117.65594628 36.77860195,117.65571999 36.78467271,117.65961852 36.79027309,117.66625774 36.79099469,117.66998253 36.78970607,117.67443037 36.78754882,117.67864408 36.78639706,117.68270164 36.78374430,117.68193434 36.77852518,117.68285061 36.77304310,117.68247298 36.76955997,117.68288296 36.76801971,117.68145505 36.76516315,117.68223088 36.76183175,117.68032340 36.76071969,117.68032340 36.75976737,117.67911583 36.75876611,117.67922884 36.75846048,117.68105236 36.75846048,117.68457333 36.75789363,117.68610986 36.75630456,117.68703637 36.75453539,117.69381874 36.75272480,117.69696004 36.75115612,117.69658204 36.74929755,117.69694642 36.74682974,117.69825819 36.74517358,117.69950667 36.74449391,117.70295719 36.74360238,117.70730782 36.74451658,117.70841776 36.74450643,117.71048645 36.74904294,117.71355208 36.74949399,117.71642373 36.74891737,117.71790847 36.74704793,117.72060882 36.74751888,117.72277220 36.74875214,117.72961409 36.74716167,117.73124127 36.74714248,117.73485550 36.74599430,117.73604397 36.74497590,117.73593793 36.74295689,117.73518738 36.74099516,117.73521774 36.74020291,117.73949257 36.74298497,117.74525619 36.74407230,117.74596334 36.73971298,117.74669894 36.73810141,117.74795778 36.73733302,117.74914637 36.73566113,117.75183532 36.73414924,117.75405177 36.73152455,117.75801222 36.72765066,117.75984726 36.72691796,117.76315772 36.72734885,117.76652139 36.72530142,117.77012215 36.71871996,117.77449684 36.68829452,117.74345545 36.68874070,117.73842945 36.70691113,117.73455724 36.71356908,117.73278462 36.71611120,117.73000855 36.71805869,117.72904078 36.72132165,117.72636641 36.72380324,117.72440859 36.72265157,117.72386500 36.72111774,117.71974691 36.72013610,117.71632946 36.72026404,117.71419594 36.72172706,117.71175250 36.72526196,117.71110437 36.72669183,117.70933663 36.72821828,117.70546618 36.72993921,117.69719703 36.73262666,117.69342837 36.73353085,117.69167412 36.73429365,117.68847851 36.73464165,117.68493381 36.73464165,117.68258431 36.73430397,117.68130460 36.73322525,117.68203523 36.73129313,117.68404365 36.72882767,117.69073367 36.72454459,117.69669110 36.72333945,117.70254947 36.72184199,117.70464000 36.72107956,117.70999550 36.72057332,117.72390436 36.71470678,117.73179224 36.69067483,117.72204084 36.68876416,117.71427593 36.68603073,117.70656927 36.68419322,117.69983376 36.68468510,117.69049858 36.68594711,117.68564108 36.69416395,117.68351301 36.70657957,117.68249243 36.71085921,117.68096985 36.71204810,117.67797739 36.71247373,117.67392269 36.71453275,117.66804730 36.71947736,117.66595682 36.72014554,117.66345202 36.72044527,117.65964026 36.72194338,117.65918169 36.72803963,117.65807227 36.73048019,117.65576551 36.73265039,117.65531029 36.73709826,117.65606655 36.73891649,117.65122065 36.73949813,117.64546142 36.73975718,117.64060146 36.73915391,117.63746299 36.73888412))";
+
+    let outputMode = "coords";
+    let latest = null;
+    const amapState = {
+      promise: null,
+      key: "",
+      sourceMap: null,
+      outputMap: null,
+      sourceOverlays: [],
+      outputOverlays: [],
+      syncing: false,
+    };
+
+    class MiniMap {
+      constructor(canvas, tip, color) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.tip = tip;
+        this.color = color;
+        this.points = [];
+        this.projected = [];
+        this.origin = { lon: 0, lat: 0, cos: 1 };
+        this.scale = 1;
+        this.offset = { x: 0, y: 0 };
+        this.dragging = false;
+        this.last = null;
+        this.peer = null;
+        this.syncing = false;
+        this.bind();
+        new ResizeObserver(() => this.draw()).observe(this.canvas.parentElement);
+      }
+
+      setPeer(peer) {
+        this.peer = peer;
+      }
+
+      bind() {
+        this.canvas.addEventListener("pointerdown", (event) => {
+          this.dragging = true;
+          this.canvas.classList.add("dragging");
+          this.last = { x: event.clientX, y: event.clientY };
+          this.canvas.setPointerCapture(event.pointerId);
+        });
+        this.canvas.addEventListener("pointermove", (event) => {
+          if (this.dragging) {
+            this.offset.x += event.clientX - this.last.x;
+            this.offset.y += event.clientY - this.last.y;
+            this.last = { x: event.clientX, y: event.clientY };
+            this.draw();
+            this.syncPeer();
+          }
+        });
+        this.canvas.addEventListener("pointerup", (event) => {
+          this.dragging = false;
+          this.canvas.classList.remove("dragging");
+          this.canvas.releasePointerCapture(event.pointerId);
+        });
+        this.canvas.addEventListener("wheel", (event) => {
+          event.preventDefault();
+          this.zoom(event.deltaY < 0 ? 1.14 : 0.88, event.offsetX, event.offsetY);
+        }, { passive: false });
+        this.canvas.addEventListener("click", (event) => this.showNearest(event.offsetX, event.offsetY));
+      }
+
+      setPoints(points, sharedOrigin = null) {
+        this.points = points || [];
+        if (sharedOrigin) {
+          this.origin = sharedOrigin;
+        } else if (this.points.length) {
+          const ring = normalizeRing(this.points);
+          const lat = ring.reduce((sum, point) => sum + point.lat, 0) / ring.length;
+          const lon = ring.reduce((sum, point) => sum + point.lon, 0) / ring.length;
+          this.origin = { lon, lat, cos: Math.cos(toRad(lat)) };
+        }
+        this.projected = this.points.map((point) => project(point, this.origin));
+        this.fit();
+      }
+
+      fit() {
+        this.resize();
+        if (!this.projected.length) {
+          this.scale = 1;
+          this.offset = { x: 0, y: 0 };
+          this.draw();
+          return;
+        }
+        const box = bounds(this.projected);
+        const width = Math.max(box.maxX - box.minX, 1);
+        const height = Math.max(box.maxY - box.minY, 1);
+        this.scale = Math.min((this.cssWidth - 54) / width, (this.cssHeight - 54) / height);
+        const cx = (box.minX + box.maxX) / 2;
+        const cy = (box.minY + box.maxY) / 2;
+        this.offset = {
+          x: this.cssWidth / 2 - cx * this.scale,
+          y: this.cssHeight / 2 + cy * this.scale,
+        };
+        this.hideTip();
+        this.draw();
+      }
+
+      zoom(factor, x = this.cssWidth / 2, y = this.cssHeight / 2) {
+        const world = this.screenToWorld(x, y);
+        this.scale *= factor;
+        this.scale = Math.max(0.0005, Math.min(this.scale, 5000));
+        this.offset.x = x - world.x * this.scale;
+        this.offset.y = y + world.y * this.scale;
+        this.draw();
+        this.syncPeer();
+      }
+
+      centerWorld() {
+        return this.screenToWorld(this.cssWidth / 2, this.cssHeight / 2);
+      }
+
+      setCenterAndScale(center, scale) {
+        this.resize();
+        this.scale = scale;
+        this.offset = {
+          x: this.cssWidth / 2 - center.x * this.scale,
+          y: this.cssHeight / 2 + center.y * this.scale,
+        };
+        this.hideTip();
+        this.draw();
+      }
+
+      syncPeer() {
+        if (!this.peer || this.syncing) return;
+        this.peer.syncing = true;
+        this.peer.setCenterAndScale(this.centerWorld(), this.scale);
+        this.peer.syncing = false;
+      }
+
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const width = Math.max(320, Math.floor(rect.width));
+        const height = Math.max(260, Math.floor(rect.height));
+        if (this.canvas.width !== width * dpr || this.canvas.height !== height * dpr) {
+          this.canvas.width = width * dpr;
+          this.canvas.height = height * dpr;
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        this.cssWidth = width;
+        this.cssHeight = height;
+      }
+
+      worldToScreen(point) {
+        return {
+          x: point.x * this.scale + this.offset.x,
+          y: -point.y * this.scale + this.offset.y,
+        };
+      }
+
+      screenToWorld(x, y) {
+        return {
+          x: (x - this.offset.x) / this.scale,
+          y: (this.offset.y - y) / this.scale,
+        };
+      }
+
+      draw() {
+        this.resize();
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, this.cssWidth, this.cssHeight);
+        this.drawGrid();
+        if (!this.projected.length) {
+          ctx.fillStyle = "#718096";
+          ctx.font = "14px sans-serif";
+          ctx.fillText("等待数据", 18, 32);
+          return;
+        }
+
+        ctx.beginPath();
+        this.projected.forEach((point, index) => {
+          const screen = this.worldToScreen(point);
+          if (index === 0) ctx.moveTo(screen.x, screen.y);
+          else ctx.lineTo(screen.x, screen.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = this.color.fill;
+        ctx.strokeStyle = this.color.stroke;
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+
+        const skip = Math.max(1, Math.floor(this.projected.length / 420));
+        this.projected.forEach((point, index) => {
+          if (index !== 0 && index !== this.projected.length - 1 && index % skip !== 0) return;
+          const screen = this.worldToScreen(point);
+          ctx.beginPath();
+          ctx.arc(screen.x, screen.y, index === 0 ? 4.5 : 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = index === 0 ? "#111827" : this.color.point;
+          ctx.fill();
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        });
+      }
+
+      drawGrid() {
+        const ctx = this.ctx;
+        ctx.fillStyle = "#edf2f7";
+        ctx.fillRect(0, 0, this.cssWidth, this.cssHeight);
+        const rawStep = 84 / Math.max(this.scale, 0.0001);
+        const power = Math.pow(10, Math.floor(Math.log10(rawStep)));
+        const step = [1, 2, 5, 10].map((n) => n * power).find((n) => n >= rawStep) || power * 10;
+        const topLeft = this.screenToWorld(0, 0);
+        const bottomRight = this.screenToWorld(this.cssWidth, this.cssHeight);
+        const minX = Math.floor(topLeft.x / step) * step;
+        const maxX = Math.ceil(bottomRight.x / step) * step;
+        const minY = Math.floor(bottomRight.y / step) * step;
+        const maxY = Math.ceil(topLeft.y / step) * step;
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.22)";
+        ctx.lineWidth = 1;
+        for (let x = minX; x <= maxX; x += step) {
+          const sx = this.worldToScreen({ x, y: 0 }).x;
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, this.cssHeight);
+          ctx.stroke();
+        }
+        for (let y = minY; y <= maxY; y += step) {
+          const sy = this.worldToScreen({ x: 0, y }).y;
+          ctx.beginPath();
+          ctx.moveTo(0, sy);
+          ctx.lineTo(this.cssWidth, sy);
+          ctx.stroke();
+        }
+      }
+
+      showNearest(x, y) {
+        if (!this.projected.length) return;
+        let best = null;
+        this.projected.forEach((point, index) => {
+          const screen = this.worldToScreen(point);
+          const distance = Math.hypot(screen.x - x, screen.y - y);
+          if (!best || distance < best.distance) best = { index, distance, screen };
+        });
+        if (!best || best.distance > 18) {
+          this.hideTip();
+          return;
+        }
+        const point = this.points[best.index];
+        this.tip.style.display = "block";
+        this.tip.style.left = `${Math.min(this.cssWidth - 238, best.screen.x + 12)}px`;
+        this.tip.style.top = `${Math.max(8, best.screen.y + 12)}px`;
+        this.tip.innerHTML = `<strong>点 ${best.index + 1}</strong>经度：${point.lon.toFixed(8)}<br>纬度：${point.lat.toFixed(8)}`;
+      }
+
+      hideTip() {
+        this.tip.style.display = "none";
+      }
+    }
+
+    const sourceMap = new MiniMap(document.getElementById("sourceMap"), document.getElementById("sourceTip"), {
+      fill: "rgba(37, 99, 235, 0.18)",
+      stroke: "#2563eb",
+      point: "#2563eb",
+    });
+    const outputMap = new MiniMap(document.getElementById("outputMap"), document.getElementById("outputTip"), {
+      fill: "rgba(15, 159, 143, 0.20)",
+      stroke: "#0f9f8f",
+      point: "#0f9f8f",
+    });
+    sourceMap.setPeer(outputMap);
+    outputMap.setPeer(sourceMap);
+
+    function fitMiniMapsTogether() {
+      const allProjected = sourceMap.projected.concat(outputMap.projected);
+      if (!allProjected.length) {
+        sourceMap.fit();
+        outputMap.fit();
+        return;
+      }
+      sourceMap.resize();
+      outputMap.resize();
+      const box = bounds(allProjected);
+      const width = Math.max(box.maxX - box.minX, 1);
+      const height = Math.max(box.maxY - box.minY, 1);
+      const scale = Math.min(
+        (sourceMap.cssWidth - 54) / width,
+        (sourceMap.cssHeight - 54) / height,
+        (outputMap.cssWidth - 54) / width,
+        (outputMap.cssHeight - 54) / height
+      );
+      const center = {
+        x: (box.minX + box.maxX) / 2,
+        y: (box.minY + box.maxY) / 2,
+      };
+      sourceMap.setCenterAndScale(center, scale);
+      outputMap.setCenterAndScale(center, scale);
+    }
+
+    function toRad(value) {
+      return (value * Math.PI) / 180;
+    }
+
+    function toDeg(value) {
+      return (value * 180) / Math.PI;
+    }
+
+    function normalizeRing(points) {
+      if (points.length > 1 && samePoint(points[0], points[points.length - 1])) return points.slice(0, -1);
+      return points.slice();
+    }
+
+    function samePoint(a, b) {
+      return Math.abs(a.lon - b.lon) < 1e-10 && Math.abs(a.lat - b.lat) < 1e-10;
+    }
+
+    function project(point, origin) {
+      return {
+        x: toRad(point.lon - origin.lon) * EARTH_RADIUS * origin.cos,
+        y: toRad(point.lat - origin.lat) * EARTH_RADIUS,
+      };
+    }
+
+    function unproject(point, origin) {
+      return {
+        lon: origin.lon + toDeg(point.x / (EARTH_RADIUS * origin.cos)),
+        lat: origin.lat + toDeg(point.y / EARTH_RADIUS),
+      };
+    }
+
+    function bounds(points) {
+      return points.reduce((box, point) => ({
+        minX: Math.min(box.minX, point.x),
+        maxX: Math.max(box.maxX, point.x),
+        minY: Math.min(box.minY, point.y),
+        maxY: Math.max(box.maxY, point.y),
+      }), { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
+    }
+
+    function parseInput(text) {
+      const trimmed = text.trim();
+      if (!trimmed) throw new Error("请输入 WKT 或坐标串。");
+      let body = trimmed;
+      const polygon = trimmed.match(/POLYGON\s*\(\(([\s\S]+?)\)\)/i);
+      const multi = trimmed.match(/MULTIPOLYGON\s*\(\s*\(\(([\s\S]+?)\)\)\s*(?:,|\))/i);
+      if (polygon) body = polygon[1];
+      else if (multi) body = multi[1];
+
+      const normalized = body.replace(/[()]/g, "").replace(/\r?\n/g, ",");
+      let parts = [];
+      if (normalized.includes(";")) {
+        parts = normalized.split(";").map((item) => item.trim()).filter(Boolean);
+      } else {
+        parts = normalized.split(",").map((item) => item.trim()).filter(Boolean);
+      }
+      const points = parts.map((item) => {
+        const nums = item.split(/[\s,]+/).filter(Boolean).map(Number);
+        if (nums.length < 2 || !Number.isFinite(nums[0]) || !Number.isFinite(nums[1])) {
+          throw new Error(`无法识别坐标：${item}`);
+        }
+        return { lon: nums[0], lat: nums[1] };
+      });
+      if (points.length < 4) throw new Error("围栏至少需要 4 个点（含闭合点）。");
+      return closeRing(points);
+    }
+
+    function closeRing(points) {
+      const output = points.slice();
+      if (!samePoint(output[0], output[output.length - 1])) output.push({ ...output[0] });
+      return output;
+    }
+
+    function signedArea(points) {
+      let area = 0;
+      for (let i = 0; i < points.length; i += 1) {
+        const a = points[i];
+        const b = points[(i + 1) % points.length];
+        area += a.x * b.y - b.x * a.y;
+      }
+      return area / 2;
+    }
+
+    function lineIntersection(a1, a2, b1, b2) {
+      const den = (a1.x - a2.x) * (b1.y - b2.y) - (a1.y - a2.y) * (b1.x - b2.x);
+      if (Math.abs(den) < 1e-9) return null;
+      const p1 = a1.x * a2.y - a1.y * a2.x;
+      const p2 = b1.x * b2.y - b1.y * b2.x;
+      return {
+        x: (p1 * (b1.x - b2.x) - (a1.x - a2.x) * p2) / den,
+        y: (p1 * (b1.y - b2.y) - (a1.y - a2.y) * p2) / den,
+      };
+    }
+
+    function offsetPolygon(points, distance) {
+      const area = signedArea(points);
+      const lines = [];
+      const normals = [];
+      for (let i = 0; i < points.length; i += 1) {
+        const a = points[i];
+        const b = points[(i + 1) % points.length];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const normal = area > 0 ? { x: dy / len, y: -dx / len } : { x: -dy / len, y: dx / len };
+        normals.push(normal);
+        lines.push([
+          { x: a.x + normal.x * distance, y: a.y + normal.y * distance },
+          { x: b.x + normal.x * distance, y: b.y + normal.y * distance },
+        ]);
+      }
+      return points.map((point, i) => {
+        const prev = lines[(i - 1 + points.length) % points.length];
+        const current = lines[i];
+        let candidate = lineIntersection(prev[0], prev[1], current[0], current[1]);
+        if (!candidate || Math.hypot(candidate.x - point.x, candidate.y - point.y) > Math.max(100, distance * 8)) {
+          const n1 = normals[(i - 1 + points.length) % points.length];
+          const n2 = normals[i];
+          const ax = n1.x + n2.x;
+          const ay = n1.y + n2.y;
+          const len = Math.hypot(ax, ay) || 1;
+          candidate = { x: point.x + (ax / len) * distance, y: point.y + (ay / len) * distance };
+        }
+        return candidate;
+      });
+    }
+
+    function radialExpand(points, distance) {
+      const cx = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+      const cy = points.reduce((sum, point) => sum + point.y, 0) / points.length;
+      return points.map((point) => {
+        const dx = point.x - cx;
+        const dy = point.y - cy;
+        const len = Math.hypot(dx, dy) || 1;
+        return { x: point.x + (dx / len) * distance, y: point.y + (dy / len) * distance };
+      });
+    }
+
+    function triangleArea(a, b, c) {
+      return Math.abs((a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y)) / 2);
+    }
+
+    function simplifyConstrained(points, target, subject) {
+      let current = points.slice();
+      while (current.length > target) {
+        const candidates = current
+          .map((_, index) => ({
+            index,
+            area: triangleArea(current[(index - 1 + current.length) % current.length], current[index], current[(index + 1) % current.length]),
+          }))
+          .sort((a, b) => a.area - b.area);
+        let removed = false;
+        for (const candidate of candidates) {
+          const next = current.slice(0, candidate.index).concat(current.slice(candidate.index + 1));
+          if (next.length >= 4 && !hasSelfIntersection(next) && polygonContainsPolygon(next, subject)) {
+            current = next;
+            removed = true;
+            break;
+          }
+        }
+        if (!removed) break;
+      }
+      return current;
+    }
+
+    function simplifyFast(points, target) {
+      if (points.length <= target) return points.slice();
+      const active = Array(points.length).fill(true);
+      const prev = Array.from({ length: points.length }, (_, index) => (index - 1 + points.length) % points.length);
+      const next = Array.from({ length: points.length }, (_, index) => (index + 1) % points.length);
+      const version = Array(points.length).fill(0);
+      const heap = [];
+      const less = (a, b) => a.area < b.area || (a.area === b.area && a.index < b.index);
+      const swap = (a, b) => {
+        const temp = heap[a];
+        heap[a] = heap[b];
+        heap[b] = temp;
+      };
+      const pushHeap = (item) => {
+        heap.push(item);
+        let index = heap.length - 1;
+        while (index > 0) {
+          const parent = Math.floor((index - 1) / 2);
+          if (!less(heap[index], heap[parent])) break;
+          swap(index, parent);
+          index = parent;
+        }
+      };
+      const popHeap = () => {
+        if (!heap.length) return null;
+        const top = heap[0];
+        const last = heap.pop();
+        if (heap.length) {
+          heap[0] = last;
+          let index = 0;
+          for (;;) {
+            const left = index * 2 + 1;
+            const right = left + 1;
+            let smallest = index;
+            if (left < heap.length && less(heap[left], heap[smallest])) smallest = left;
+            if (right < heap.length && less(heap[right], heap[smallest])) smallest = right;
+            if (smallest === index) break;
+            swap(index, smallest);
+            index = smallest;
+          }
+        }
+        return top;
+      };
+      const pushPoint = (index) => {
+        if (!active[index]) return;
+        pushHeap({
+          index,
+          version: version[index],
+          area: triangleArea(points[prev[index]], points[index], points[next[index]]),
+        });
+      };
+      for (let i = 0; i < points.length; i += 1) pushPoint(i);
+
+      let count = points.length;
+      while (count > target && heap.length) {
+        const item = popHeap();
+        if (!item || !active[item.index] || item.version !== version[item.index]) continue;
+        const left = prev[item.index];
+        const right = next[item.index];
+        active[item.index] = false;
+        count -= 1;
+        next[left] = right;
+        prev[right] = left;
+        version[left] += 1;
+        version[right] += 1;
+        pushPoint(left);
+        pushPoint(right);
+      }
+      return points.filter((_, index) => active[index]);
+    }
+
+    function expandFromCentroid(points, distance) {
+      if (!distance) return points.slice();
+      const cx = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+      const cy = points.reduce((sum, point) => sum + point.y, 0) / points.length;
+      return points.map((point) => {
+        const dx = point.x - cx;
+        const dy = point.y - cy;
+        const len = Math.hypot(dx, dy) || 1;
+        return { x: point.x + (dx / len) * distance, y: point.y + (dy / len) * distance };
+      });
+    }
+
+    function processLargeGeofence(projected, targetUnique, buffer) {
+      const bases = [
+        { mode: "大数据快速抽稀：边法线外扩", points: offsetPolygon(projected, buffer) },
+        { mode: "大数据快速抽稀：中心外推", points: radialExpand(projected, buffer) },
+      ];
+      const extraDistances = [0, 10, 20, 40, 80, 140, 220, 340];
+      for (const base of bases) {
+        const simplified = simplifyFast(base.points, targetUnique);
+        if (hasSelfIntersection(simplified)) continue;
+        for (const extra of extraDistances) {
+          const candidate = expandFromCentroid(simplified, extra);
+          if (!hasSelfIntersection(candidate) && polygonContainsPolygon(candidate, projected)) {
+            return {
+              mode: extra ? `${base.mode}，保守外推 ${extra}m` : base.mode,
+              points: candidate,
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    function convexHull(points) {
+      const sorted = points
+        .map((point) => ({ x: point.x, y: point.y }))
+        .sort((a, b) => a.x - b.x || a.y - b.y);
+      if (sorted.length <= 3) return sorted;
+      const cross = (origin, a, b) => (a.x - origin.x) * (b.y - origin.y) - (a.y - origin.y) * (b.x - origin.x);
+      const lower = [];
+      for (const point of sorted) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0) lower.pop();
+        lower.push(point);
+      }
+      const upper = [];
+      for (let i = sorted.length - 1; i >= 0; i -= 1) {
+        const point = sorted[i];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0) upper.pop();
+        upper.push(point);
+      }
+      lower.pop();
+      upper.pop();
+      return lower.concat(upper);
+    }
+
+    function densifyRing(points, target) {
+      if (points.length >= target) return points.slice();
+      const result = points.slice();
+      while (result.length < target) {
+        let longestIndex = 0;
+        let longest = -1;
+        for (let i = 0; i < result.length; i += 1) {
+          const a = result[i];
+          const b = result[(i + 1) % result.length];
+          const length = Math.hypot(b.x - a.x, b.y - a.y);
+          if (length > longest) {
+            longest = length;
+            longestIndex = i;
+          }
+        }
+        const a = result[longestIndex];
+        const b = result[(longestIndex + 1) % result.length];
+        result.splice(longestIndex + 1, 0, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      }
+      return result;
+    }
+
+    function processHullFallback(projected, targetUnique, buffer) {
+      let hull = convexHull(projected);
+      hull = expandFromCentroid(hull, Math.max(buffer, 1));
+      hull = densifyRing(hull, targetUnique);
+      if (hull.length > targetUnique) hull = simplifyFast(hull, targetUnique);
+      if (!hasSelfIntersection(hull) && polygonContainsPolygon(hull, projected)) {
+        return { mode: "复杂面兜底覆盖：凸包外扩", points: hull };
+      }
+      return null;
+    }
+
+    function orient(a, b, c) {
+      return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    }
+
+    function onSegment(a, b, c) {
+      return Math.min(a.x, c.x) - 1e-9 <= b.x && b.x <= Math.max(a.x, c.x) + 1e-9 &&
+        Math.min(a.y, c.y) - 1e-9 <= b.y && b.y <= Math.max(a.y, c.y) + 1e-9;
+    }
+
+    function segmentsIntersect(a, b, c, d) {
+      const o1 = orient(a, b, c);
+      const o2 = orient(a, b, d);
+      const o3 = orient(c, d, a);
+      const o4 = orient(c, d, b);
+      if (o1 * o2 < 0 && o3 * o4 < 0) return true;
+      if (Math.abs(o1) < 1e-9 && onSegment(a, c, b)) return true;
+      if (Math.abs(o2) < 1e-9 && onSegment(a, d, b)) return true;
+      if (Math.abs(o3) < 1e-9 && onSegment(c, a, d)) return true;
+      if (Math.abs(o4) < 1e-9 && onSegment(c, b, d)) return true;
+      return false;
+    }
+
+    function segmentsProperlyIntersect(a, b, c, d) {
+      return orient(a, b, c) * orient(a, b, d) < -1e-9 && orient(c, d, a) * orient(c, d, b) < -1e-9;
+    }
+
+    function hasSelfIntersection(points) {
+      for (let i = 0; i < points.length; i += 1) {
+        const a = points[i];
+        const b = points[(i + 1) % points.length];
+        for (let j = i + 1; j < points.length; j += 1) {
+          if (j === i || (j + 1) % points.length === i || j === (i + 1) % points.length) continue;
+          if (segmentsIntersect(a, b, points[j], points[(j + 1) % points.length])) return true;
+        }
+      }
+      return false;
+    }
+
+    function pointInPolygon(point, polygon) {
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+        const a = polygon[i];
+        const b = polygon[j];
+        if (Math.abs(orient(a, point, b)) < 1e-9 && onSegment(a, point, b)) return true;
+        const crosses = (a.y > point.y) !== (b.y > point.y);
+        if (crosses) {
+          const x = ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x;
+          if (point.x < x + 1e-9) inside = !inside;
+        }
+      }
+      return inside;
+    }
+
+    function polygonContainsPolygon(container, subject) {
+      for (const point of subject) {
+        if (!pointInPolygon(point, container)) return false;
+      }
+      for (let i = 0; i < container.length; i += 1) {
+        const a = container[i];
+        const b = container[(i + 1) % container.length];
+        for (let j = 0; j < subject.length; j += 1) {
+          const c = subject[j];
+          const d = subject[(j + 1) % subject.length];
+          if (segmentsProperlyIntersect(a, b, c, d)) return false;
+        }
+      }
+      return true;
+    }
+
+    function polygonArea(points) {
+      return Math.abs(signedArea(points));
+    }
+
+    function processGeofence() {
+      const source = parseInput(els.sourceInput.value);
+      const sourceOpen = normalizeRing(source);
+      const targetRaw = Number(els.targetPoints.value);
+      const bufferRaw = Number(els.bufferMeters.value);
+      if (!Number.isInteger(targetRaw) || targetRaw < 4) {
+        throw new Error("目标点数必须是大于等于 4 的整数。");
+      }
+      if (!Number.isFinite(bufferRaw) || bufferRaw < 0) {
+        throw new Error("外扩距离必须是大于等于 0 的数字。");
+      }
+      const targetTotal = targetRaw;
+      const buffer = bufferRaw;
+      const effectivePointCount = sourceOpen.length;
+      if (targetTotal >= source.length) {
+        throw new Error(`坐标串已识别，共 ${source.length} 点（其中有效轮廓点 ${effectivePointCount} 个，最后 1 点为闭合重复点）。目标点数必须小于原始点数量，请输入 ${source.length - 1} 或更小的数值。`);
+      }
+      els.targetPoints.max = String(source.length - 1);
+      const targetUnique = Math.min(targetTotal - 1, sourceOpen.length);
+      const lat = sourceOpen.reduce((sum, point) => sum + point.lat, 0) / sourceOpen.length;
+      const lon = sourceOpen.reduce((sum, point) => sum + point.lon, 0) / sourceOpen.length;
+      const origin = { lon, lat, cos: Math.cos(toRad(lat)) };
+      const projected = sourceOpen.map((point) => project(point, origin));
+      const largeMode = sourceOpen.length > 420;
+      let selected = largeMode ? processLargeGeofence(projected, targetUnique, buffer) : null;
+      if (largeMode && !selected) {
+        selected = processHullFallback(projected, targetUnique, buffer);
+      }
+      if (largeMode && !selected) {
+        throw new Error("当前围栏点数较多且形状复杂，快速抽稀未能通过覆盖校验。请先提高目标点数，或适当增大外扩距离后重试。");
+      }
+      const candidates = [
+        { mode: "边法线外扩", points: offsetPolygon(projected, buffer) },
+        { mode: "中心外推", points: radialExpand(projected, buffer) },
+      ];
+      if (!selected) {
+        for (const candidate of candidates) {
+          let simplified = simplifyConstrained(candidate.points, targetUnique, projected);
+          if (!hasSelfIntersection(simplified) && polygonContainsPolygon(simplified, projected)) {
+            selected = { mode: candidate.mode, points: simplified };
+            break;
+          }
+        }
+      }
+      if (!selected) {
+        const fallback = radialExpand(projected, buffer + 10);
+        selected = { mode: "保守外推", points: simplifyConstrained(fallback, targetUnique, projected) };
+      }
+
+      const outputOpen = selected.points.map((point) => unproject(point, origin));
+      const output = closeRing(outputOpen);
+      const checks = {
+        closed: samePoint(output[0], output[output.length - 1]),
+        valid: !hasSelfIntersection(selected.points),
+        covers: polygonContainsPolygon(selected.points, projected),
+      };
+      return {
+        source,
+        sourceOpen,
+        output,
+        outputOpen,
+        projected,
+        simplifiedProjected: selected.points,
+        origin,
+        mode: selected.mode,
+        checks,
+        targetTotal,
+        buffer,
+        areaDelta: ((polygonArea(selected.points) / Math.max(1, polygonArea(projected))) - 1) * 100,
+      };
+    }
+
+    async function processGeofenceExact() {
+      if (!location.protocol.startsWith("http")) {
+        throw new Error("要获得和 Excel 批处理一致的效果，请通过本地精确服务打开页面：python3 tools/geofence-visualizer-server.py");
+      }
+
+      const targetRaw = Number(els.targetPoints.value);
+      const bufferRaw = Number(els.bufferMeters.value);
+      if (!Number.isInteger(targetRaw) || targetRaw < 4) {
+        throw new Error("目标点数必须是大于等于 4 的整数。");
+      }
+      if (!Number.isFinite(bufferRaw) || bufferRaw < 0) {
+        throw new Error("外扩距离必须是大于等于 0 的数字。");
+      }
+
+      const response = await fetch("/api/simplify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: els.sourceInput.value,
+          targetPoints: targetRaw,
+          bufferMeters: bufferRaw,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || "精确抽稀服务处理失败。");
+      }
+
+      const source = closeRing(payload.source);
+      const sourceOpen = normalizeRing(source);
+      const output = closeRing(payload.output);
+      const outputOpen = normalizeRing(output);
+      const lat = sourceOpen.reduce((sum, point) => sum + point.lat, 0) / sourceOpen.length;
+      const lon = sourceOpen.reduce((sum, point) => sum + point.lon, 0) / sourceOpen.length;
+      const origin = { lon, lat, cos: Math.cos(toRad(lat)) };
+      const projected = sourceOpen.map((point) => project(point, origin));
+      const simplifiedProjected = outputOpen.map((point) => project(point, origin));
+
+      els.targetPoints.max = String(source.length - 1);
+      return {
+        source,
+        sourceOpen,
+        output,
+        outputOpen,
+        projected,
+        simplifiedProjected,
+        origin,
+        mode: payload.mode,
+        checks: payload.checks,
+        targetTotal: payload.targetTotal,
+        buffer: payload.buffer,
+        areaDelta: payload.areaDelta,
+      };
+    }
+
+    function formatCoords(points) {
+      return points.map((point) => `${point.lon.toFixed(8)},${point.lat.toFixed(8)}`).join(";");
+    }
+
+    function formatWkt(points) {
+      return `POLYGON((${points.map((point) => `${point.lon.toFixed(8)} ${point.lat.toFixed(8)}`).join(",")}))`;
+    }
+
+    function setBadge(el, ok, label = null) {
+      el.className = `badge ${ok ? "ok" : "bad"}`;
+      el.textContent = label || (ok ? "通过" : "异常");
+    }
+
+    function loadAmap(key) {
+      if (window.AMap && amapState.key === key) return Promise.resolve(window.AMap);
+      if (amapState.promise && amapState.key === key) return amapState.promise;
+      amapState.key = key;
+      amapState.promise = new Promise((resolve, reject) => {
+        const callbackName = `__amapVisualizerReady_${Date.now()}`;
+        const script = document.createElement("script");
+        window[callbackName] = () => {
+          delete window[callbackName];
+          resolve(window.AMap);
+        };
+        script.onerror = () => {
+          delete window[callbackName];
+          reject(new Error("高德地图加载失败，请检查网络、JS API Key 或高德控制台域名配置。"));
+        };
+        script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&callback=${callbackName}`;
+        document.head.appendChild(script);
+      });
+      return amapState.promise;
+    }
+
+    async function renderAmapLayer(result) {
+      const key = els.amapKey.value.trim();
+      if (!key) throw new Error("请选择本地示意图，或填写高德地图 JS API Key 后再生成。");
+      const AMap = await loadAmap(key);
+      if (!amapState.sourceMap) {
+        amapState.sourceMap = new AMap.Map("sourceAmap", { resizeEnable: true, zoom: 11, viewMode: "2D" });
+        bindAmapSync();
+      }
+      if (!amapState.outputMap) {
+        amapState.outputMap = new AMap.Map("outputAmap", { resizeEnable: true, zoom: 11, viewMode: "2D" });
+        bindAmapSync();
+      }
+      drawAmapShape(AMap, amapState.sourceMap, "sourceOverlays", result.source, {
+        fill: "rgba(37,99,235,0.22)",
+        stroke: "#2563eb",
+        point: "#2563eb",
+      });
+      drawAmapShape(AMap, amapState.outputMap, "outputOverlays", result.output, {
+        fill: "rgba(15,159,143,0.24)",
+        stroke: "#0f9f8f",
+        point: "#0f9f8f",
+      });
+      fitAmapMapsTogether();
+    }
+
+    function bindAmapSync() {
+      if (!amapState.sourceMap || !amapState.outputMap || amapState.bound) return;
+      amapState.bound = true;
+      const sync = (from, to) => {
+        if (amapState.syncing) return;
+        amapState.syncing = true;
+        try {
+          to.setZoomAndCenter(from.getZoom(), from.getCenter());
+        } finally {
+          setTimeout(() => {
+            amapState.syncing = false;
+          }, 0);
+        }
+      };
+      amapState.sourceMap.on("mapmove", () => sync(amapState.sourceMap, amapState.outputMap));
+      amapState.sourceMap.on("zoomchange", () => sync(amapState.sourceMap, amapState.outputMap));
+      amapState.outputMap.on("mapmove", () => sync(amapState.outputMap, amapState.sourceMap));
+      amapState.outputMap.on("zoomchange", () => sync(amapState.outputMap, amapState.sourceMap));
+    }
+
+    function fitAmapMapsTogether() {
+      if (!amapState.sourceMap || !amapState.outputMap) return;
+      amapState.syncing = true;
+      try {
+        const sourcePolygon = amapState.sourceOverlays[0];
+        if (sourcePolygon) {
+          amapState.sourceMap.setFitView([sourcePolygon], false, [34, 34, 34, 34]);
+          const center = amapState.sourceMap.getCenter();
+          const zoom = amapState.sourceMap.getZoom();
+          amapState.outputMap.setZoomAndCenter(zoom, center);
+        }
+      } finally {
+        setTimeout(() => {
+          amapState.syncing = false;
+        }, 0);
+      }
+    }
+
+    function zoomAmapMaps(delta) {
+      const source = amapState.sourceMap;
+      const output = amapState.outputMap;
+      if (!source || !output) return;
+      const nextZoom = source.getZoom() + delta;
+      const center = source.getCenter();
+      amapState.syncing = true;
+      try {
+        source.setZoomAndCenter(nextZoom, center);
+        output.setZoomAndCenter(nextZoom, center);
+      } finally {
+        setTimeout(() => {
+          amapState.syncing = false;
+        }, 0);
+      }
+    }
+
+    function drawAmapShape(AMap, map, overlayKey, points, colors) {
+      if (amapState[overlayKey].length) map.remove(amapState[overlayKey]);
+      const path = points.map((point) => [point.lon, point.lat]);
+      const polygon = new AMap.Polygon({
+        path,
+        strokeColor: colors.stroke,
+        strokeWeight: 3,
+        strokeOpacity: 0.95,
+        fillColor: colors.fill,
+        fillOpacity: 0.55,
+        bubble: true,
+      });
+      const info = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -10) });
+      const markerStep = Math.max(1, Math.floor(points.length / 260));
+      const markers = points
+        .map((point, index) => ({ point, index }))
+        .filter(({ index }) => index === 0 || index === points.length - 1 || index % markerStep === 0)
+        .map(({ point, index }) => {
+          const marker = new AMap.CircleMarker({
+            center: [point.lon, point.lat],
+            radius: index === 0 ? 5 : 3.5,
+            strokeColor: "#ffffff",
+            strokeWeight: 1.5,
+            fillColor: index === 0 ? "#111827" : colors.point,
+            fillOpacity: 0.96,
+            zIndex: 20,
+          });
+          marker.on("click", () => {
+            info.setContent(`<strong>点 ${index + 1}</strong><br>经度：${point.lon.toFixed(8)}<br>纬度：${point.lat.toFixed(8)}`);
+            info.open(map, [point.lon, point.lat]);
+          });
+          return marker;
+        });
+      const overlays = [polygon, ...markers];
+      map.add(overlays);
+      map.setFitView([polygon], false, [34, 34, 34, 34]);
+      amapState[overlayKey] = overlays;
+    }
+
+    function setMapMode(useAmap) {
+      document.getElementById("sourceMap").parentElement.classList.toggle("use-amap", useAmap);
+      document.getElementById("outputMap").parentElement.classList.toggle("use-amap", useAmap);
+      if (!useAmap) {
+        fitMiniMapsTogether();
+      }
+    }
+
+    async function renderResult(result) {
+      latest = result;
+      sourceMap.setPoints(result.source, result.origin);
+      outputMap.setPoints(result.output, result.origin);
+      fitMiniMapsTogether();
+      const useAmap = els.mapMode.value === "amap";
+      setMapMode(useAmap);
+      if (useAmap) await renderAmapLayer(result);
+      els.sourceCount.textContent = result.source.length;
+      els.outputCount.textContent = result.output.length;
+      els.ratio.textContent = `${Math.round((1 - result.output.length / result.source.length) * 100)}%`;
+      els.bufferStat.textContent = `${result.buffer}m`;
+      els.areaDelta.textContent = `${result.areaDelta >= 0 ? "+" : ""}${result.areaDelta.toFixed(1)}%`;
+      els.sourceMeta.textContent = `${result.source.length} 点，已按经纬度投影显示`;
+      els.outputMeta.textContent = `${result.output.length} 点，${result.mode}`;
+      setBadge(els.closedBadge, result.checks.closed);
+      setBadge(els.validBadge, result.checks.valid);
+      setBadge(els.coverBadge, result.checks.covers);
+      const actual = result.output.length === result.targetTotal ? "达到目标点数" : `实际 ${result.output.length} 点`;
+      if (result.mode.includes("兜底覆盖")) {
+        els.message.textContent = `${actual}，已覆盖原轮廓；当前使用复杂面兜底模式，范围会比原轮廓更宽，建议提高目标点数以保持形状。`;
+      } else {
+        els.message.textContent = `${actual}，外扩 ${result.buffer}m，${result.checks.covers ? "已覆盖原轮廓" : "未完全覆盖原轮廓"}。`;
+      }
+      updateOutput();
+    }
+
+    function updateOutput() {
+      if (!latest) return;
+      els.outputText.value = outputMode === "coords" ? formatCoords(latest.output) : formatWkt(latest.output);
+      els.coordTab.classList.toggle("active", outputMode === "coords");
+      els.wktTab.classList.toggle("active", outputMode === "wkt");
+    }
+
+    function updateParsedInputPreview() {
+      try {
+        const source = parseInput(els.sourceInput.value);
+        const sourceOpen = normalizeRing(source);
+        els.sourceCount.textContent = source.length;
+        els.outputCount.textContent = "0";
+        els.ratio.textContent = "0%";
+        els.areaDelta.textContent = "0%";
+        els.sourceMeta.textContent = `${source.length} 点，含 ${sourceOpen.length} 个有效轮廓点`;
+        els.outputMeta.textContent = "未生成";
+        els.targetPoints.max = String(Math.max(4, source.length - 1));
+        sourceMap.setPoints(source);
+      } catch {
+        els.sourceMeta.textContent = "未加载";
+      }
+    }
+
+    async function run() {
+      els.runBtn.disabled = true;
+      els.message.textContent = "正在处理围栏数据...";
+      els.closedBadge.className = "badge warn";
+      els.validBadge.className = "badge warn";
+      els.coverBadge.className = "badge warn";
+      els.closedBadge.textContent = "处理中";
+      els.validBadge.textContent = "处理中";
+      els.coverBadge.textContent = "处理中";
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      try {
+        const result = await processGeofenceExact();
+        await renderResult(result);
+      } catch (error) {
+        updateParsedInputPreview();
+        els.message.textContent = error.message;
+        setBadge(els.closedBadge, false, "失败");
+        setBadge(els.validBadge, false, "失败");
+        setBadge(els.coverBadge, false, "失败");
+      } finally {
+        els.runBtn.disabled = false;
+      }
+    }
+
+    els.runBtn.addEventListener("click", () => run());
+    els.sampleBtn.addEventListener("click", () => {
+      els.sourceInput.value = sampleWkt;
+      run();
+    });
+    els.coordTab.addEventListener("click", () => {
+      outputMode = "coords";
+      updateOutput();
+    });
+    els.wktTab.addEventListener("click", () => {
+      outputMode = "wkt";
+      updateOutput();
+    });
+    els.copyBtn.addEventListener("click", async () => {
+      if (!els.outputText.value) return;
+      await navigator.clipboard.writeText(els.outputText.value);
+      els.message.textContent = "输出数据已复制。";
+    });
+
+    els.mapMode.addEventListener("change", () => {
+      if (latest) run();
+      else setMapMode(els.mapMode.value === "amap");
+    });
+    els.amapKey.addEventListener("change", () => {
+      if (latest && els.mapMode.value === "amap") run();
+    });
+    document.getElementById("sourceFit").addEventListener("click", () => {
+      if (els.mapMode.value === "amap" && amapState.sourceMap) fitAmapMapsTogether();
+      else fitMiniMapsTogether();
+    });
+    document.getElementById("sourceZoomIn").addEventListener("click", () => {
+      if (els.mapMode.value === "amap" && amapState.sourceMap) zoomAmapMaps(1);
+      else sourceMap.zoom(1.18);
+    });
+    document.getElementById("sourceZoomOut").addEventListener("click", () => {
+      if (els.mapMode.value === "amap" && amapState.sourceMap) zoomAmapMaps(-1);
+      else sourceMap.zoom(0.84);
+    });
+    document.getElementById("outputFit").addEventListener("click", () => {
+      if (els.mapMode.value === "amap" && amapState.outputMap) fitAmapMapsTogether();
+      else fitMiniMapsTogether();
+    });
+    document.getElementById("outputZoomIn").addEventListener("click", () => {
+      if (els.mapMode.value === "amap" && amapState.outputMap) zoomAmapMaps(1);
+      else outputMap.zoom(1.18);
+    });
+    document.getElementById("outputZoomOut").addEventListener("click", () => {
+      if (els.mapMode.value === "amap" && amapState.outputMap) zoomAmapMaps(-1);
+      else outputMap.zoom(0.84);
+    });
+
+    els.sourceInput.value = sampleWkt;
+    run();
+  </script>
+</body>
+</html>
